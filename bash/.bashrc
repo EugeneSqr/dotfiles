@@ -80,7 +80,7 @@ alias gl="git log --oneline"
 alias gb="git branch -v"
 git_default_branch() {
     # handle "master" or "main" depending on remote repo settings
-    git symbolic-ref refs/remotes/origin/HEAD | cut -d"/" -f4
+    git symbolic-ref refs/remotes/origin/HEAD | sed 's|refs/remotes/origin/||'
 }
 alias gm='git switch $(git_default_branch)'
 alias gp="git pull"

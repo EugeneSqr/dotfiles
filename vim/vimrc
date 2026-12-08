@@ -232,6 +232,14 @@ function LintRust()
     return system("cargo check")
 endfunction
 
+function FormatC()
+    return system("clang-format -i *.c")
+endfunction
+
+function LintC()
+    return system("clang-tidy *.c -- -std=c11 -Wall -Wextra -Imy_project/include -DMY_DEFINES")
+endfunction
+
 function Format()
     if &filetype == "python"
         let out = FormatPython()
@@ -239,6 +247,8 @@ function Format()
         let out = FormatSh()
     elseif &filetype == "rust"
         let out = FormatRust()
+    elseif &filetype == "c"
+        let out = FormatC()
     endif
 
     if v:shell_error != 0
@@ -259,6 +269,10 @@ function Lint()
         cgetexpr LintSh()
     elseif &filetype == "rust"
         cgetexpr LintRust()
+    elseif &filetype == "c"
+        set efm=%f:%l:%c:\ %t%*[^:]:\ %m
+        set efm+=%-G%.%#
+        cgetexpr LintC()
     endif
     echo "done"
     cwindow

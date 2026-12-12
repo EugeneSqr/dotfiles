@@ -4,11 +4,8 @@ readonly PROJECTS="$HOME/Documents"
 
 # tunes
 tuneup() {
-	local repo_root
-	repo_root=$(_get_repo_root) || return 1
-
 	local project_tunes
-	project_tunes=$(_get_project_tunes "$@") || return 1
+	project_tunes=$(_get_project_tunes) || return 1
 
 	echo "creating symlinks:" >&2
 	_backup_git_info_exclude "$project_tunes" "$repo_root" &&
@@ -16,15 +13,20 @@ tuneup() {
 }
 
 tunedown() {
-	local repo_root
-	repo_root=$(_get_repo_root) || return 1
-
 	local project_tunes
-	project_tunes=$(_get_project_tunes "$@") || return 1
+	project_tunes=$(_get_project_tunes) || return 1
 
 	echo "removing symlinks:" >&2
 	_rollback_tunes "$project_tunes" "$repo_root" &&
 		_restore_git_info_exclude "$project_tunes" "$repo_root"
+}
+
+tunes() {
+	# switch to the project's "tunes" directory
+	local project_tunes
+	project_tunes=$(_get_project_tunes) || return 1
+
+	cd "$project_tunes" || return 1
 }
 
 _backup_git_info_exclude() {
@@ -39,7 +41,7 @@ _backup_git_info_exclude() {
 	fi
 
 	mv "$2/.git/info/exclude" "$2/.git/info/exclude.bak"
-    ln -s --verbose "$1/.git_info_exclude" "$2/.git/info/exclude"
+	ln -s --verbose "$1/.git_info_exclude" "$2/.git/info/exclude"
 }
 
 _restore_git_info_exclude() {
@@ -56,9 +58,22 @@ _restore_git_info_exclude() {
 	mv "$2/.git/info/exclude.bak" "$2/.git/info/exclude"
 }
 
-_get_project_tunes() {
+_get_project_private() {
+	local repo_root
+	repo_root=$(_get_repo_root) || return 1
+
 	local prefix="${1:+/$1}"
-	local project_tunes="$DOCS_PRIVATE$prefix${repo_root#"$PROJECTS"}/tunes"
+	echo "$DOCS_PRIVATE$prefix${repo_root#"$PROJECTS"}"
+}
+
+_get_project_tunes() {
+	local project_private
+	project_private=$(_get_project_private)
+	if [ ! -d "$project_private" ]; then
+		project_private=$(_get_project_private "$USER")
+	fi
+
+	local project_tunes="$project_private/tunes"
 	if [ ! -d "$project_tunes" ]; then
 		echo "no project tunes found at $project_tunes" >&2
 		return 1
@@ -70,7 +85,7 @@ _get_project_tunes() {
 _symlink_tunes() {
 	# use extended globbing to exclude file in cp
 	shopt -s dotglob
-    cp --verbose --symbolic-link --recursive "$1/"!(.git|.git_info_exclude) "$2"
+	cp --verbose --symbolic-link --recursive "$1/"!(.git|.git_info_exclude) "$2"
 	shopt -u dotglob
 }
 

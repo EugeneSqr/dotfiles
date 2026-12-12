@@ -123,7 +123,12 @@ gpr() {
 gr() {
     git rebase -i HEAD~"${1:-2}"
 }
-
+# add and commit current changes with a timestamp and an optional message
+gac() {
+  local timestamp
+  timestamp=$(date +"%Y-%m-%d %H:%M:%S%z")
+  git add . && git commit -m "Update: $timestamp ${*:+($*)}"
+}
 dot() {
     cd "$DOTFILES"
 }

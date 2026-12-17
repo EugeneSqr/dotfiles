@@ -4,8 +4,11 @@ readonly PROJECTS="$HOME/Documents"
 
 # tunes
 tuneup() {
+	local repo_root
+	repo_root=$(_get_repo_root) || return 1
+
 	local project_tunes
-	project_tunes=$(_get_project_tunes) || return 1
+	project_tunes=$(_get_project_tunes "$repo_root") || return 1
 
 	echo "creating symlinks:" >&2
 	_backup_git_info_exclude "$project_tunes" "$repo_root" &&
@@ -13,8 +16,11 @@ tuneup() {
 }
 
 tunedown() {
+	local repo_root
+	repo_root=$(_get_repo_root) || return 1
+
 	local project_tunes
-	project_tunes=$(_get_project_tunes) || return 1
+	project_tunes=$(_get_project_tunes "$repo_root") || return 1
 
 	echo "removing symlinks:" >&2
 	_rollback_tunes "$project_tunes" "$repo_root" &&
@@ -23,8 +29,11 @@ tunedown() {
 
 tunes() {
 	# switch to the project's "tunes" directory
+	local repo_root
+	repo_root=$(_get_repo_root) || return 1
+
 	local project_tunes
-	project_tunes=$(_get_project_tunes) || return 1
+	project_tunes=$(_get_project_tunes "$repo_root") || return 1
 
 	cd "$project_tunes" || return 1
 }
@@ -59,18 +68,16 @@ _restore_git_info_exclude() {
 }
 
 _get_project_private() {
-	local repo_root
-	repo_root=$(_get_repo_root) || return 1
-
-	local prefix="${1:+/$1}"
+	local repo_root="$1"
+	local prefix="${2:+/$2}"
 	echo "$DOCS_PRIVATE$prefix${repo_root#"$PROJECTS"}"
 }
 
 _get_project_tunes() {
 	local project_private
-	project_private=$(_get_project_private)
+	project_private=$(_get_project_private "$1")
 	if [ ! -d "$project_private" ]; then
-		project_private=$(_get_project_private "$USER")
+		project_private=$(_get_project_private "$1" "$USER")
 	fi
 
 	local project_tunes="$project_private/tunes"

@@ -1,7 +1,6 @@
 {
   "$schema": "https://lnav.org/schemas/config-v1.schema.json",
   "ui": {
-    "theme": "monocai",
-    "word-wrap": true
+    "theme": "monocai"
   }
 }

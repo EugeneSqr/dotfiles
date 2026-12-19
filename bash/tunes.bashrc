@@ -2,8 +2,8 @@
 
 readonly PROJECTS="$HOME/Documents"
 
-# tunes
 tuneup() {
+    # tune the project
 	local repo_root
 	repo_root=$(_get_repo_root) || return 1
 
@@ -16,6 +16,7 @@ tuneup() {
 }
 
 tunedown() {
+    # cancel the tunning
 	local repo_root
 	repo_root=$(_get_repo_root) || return 1
 
@@ -27,7 +28,7 @@ tunedown() {
 		_restore_git_info_exclude "$project_tunes" "$repo_root"
 }
 
-tunes() {
+tunesw() {
 	# switch to the project's "tunes" directory
 	local repo_root
 	repo_root=$(_get_repo_root) || return 1
@@ -36,6 +37,12 @@ tunes() {
 	project_tunes=$(_get_project_tunes "$repo_root") || return 1
 
 	cd "$project_tunes" || return 1
+}
+
+tunesv() {
+    # "save" the project's "tunes" directory without leaving the
+    # project's directory
+    (tunesw && gac)
 }
 
 _backup_git_info_exclude() {

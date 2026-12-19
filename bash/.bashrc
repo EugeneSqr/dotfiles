@@ -129,7 +129,7 @@ gac() {
   timestamp=$(date +"%Y-%m-%d %H:%M:%S%z")
   git add . && git commit -m "Update: $timestamp ${*:+($*)}"
 }
-dot() {
+dtf() {
     cd "$DOTFILES"
 }
 alias dwn="cd $HOME/Downloads"

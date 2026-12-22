@@ -282,25 +282,25 @@ endfunction
 nnoremap <leader>l :call Lint()<CR>
 nnoremap <leader>L :call Format()<CR>
 
-" Render diagrams with dot
-function! RenderDiagramDot()
+" Render diagrams with Mermaid via mmrs (cargo install mermaid-rs-cli)
+function! RenderDiagramMermaid()
   let save_pos = getpos('.')
-  let dot_lines = []
+  let mmd_lines = []
 
-  " 1. Check for Markdown fenced block (```dot or ```graphviz)
-  let md_start = search('^\s*```\s*\(dot\|graphviz\)\s*$', 'bcnW')
+  " 1. Check for Markdown fenced block (```mermaid)
+  let md_start = search('^\s*```\s*mermaid\s*$', 'bcnW')
   if md_start > 0
     let md_end = search('^\s*```\s*$', 'nW')
     let premature_end = search('^\s*```\s*$', 'bnW')
     if md_end > md_start && premature_end <= md_start
-      let dot_lines = getline(md_start + 1, md_end - 1)
+      let mmd_lines = getline(md_start + 1, md_end - 1)
     endif
   endif
 
   " 2. If not in Markdown, check for reStructuredText directive
-  " Supports: `.. code-block:: dot`, `.. code:: graphviz`, or `.. graphviz::`
-  if empty(dot_lines)
-    let rst_start = search('^\s*\.\.\s*\(\(code\|code-block\)::\s*\(dot\|graphviz\)\|graphviz::\)\s*$', 'bcnW')
+  " Supports: `.. code-block:: mermaid`, `.. code:: mermaid`, or `.. mermaid::`
+  if empty(mmd_lines)
+    let rst_start = search('^\s*\.\.\s*\(\(code\|code-block\)::\s*mermaid\|mermaid::\)\s*$', 'bcnW')
     if rst_start > 0
       let base_indent = indent(rst_start)
       let lnum = rst_start + 1
@@ -312,12 +312,17 @@ function! RenderDiagramDot()
       endwhile
 
       " Collect all indented lines belonging to the directive body
+      let min_body_indent = -1
       while lnum <= max_line
         let line_text = getline(lnum)
         if line_text =~ '^\s*$'
-          call add(dot_lines, '')
+          call add(mmd_lines, '')
         elseif indent(lnum) > base_indent
-          call add(dot_lines, line_text)
+          let cur_indent = indent(lnum)
+          if min_body_indent == -1 || cur_indent < min_body_indent
+            let min_body_indent = cur_indent
+          endif
+          call add(mmd_lines, line_text)
         else
           break
         endif
@@ -326,33 +331,37 @@ function! RenderDiagramDot()
 
       " Verify cursor is actually inside the detected RST block
       if save_pos[1] < rst_start || save_pos[1] >= lnum
-        let dot_lines = []
+        let mmd_lines = []
+      elseif min_body_indent > 0
+        " Dedent RST block so Mermaid parses cleanly
+        call map(mmd_lines, {_, val -> val =~ '^\s*$' ? '' : strpart(val, min_body_indent)})
       endif
     endif
   endif
 
-  if empty(dot_lines)
-    echoerr "Cursor is not inside a Markdown or RST dot/graphviz block"
+  if empty(mmd_lines)
+    echoerr "Cursor is not inside a Markdown or RST mermaid block"
     call setpos('.', save_pos)
     return
   endif
 
   " Write extracted lines to temp file
-  let tmp_dot = '/tmp/vimwiki_dot.dot'
-  let tmp_svg = '/tmp/vimwiki_dot.svg'
-  call writefile(dot_lines, tmp_dot)
+  let tmp_mmd = '/tmp/vimwiki_mermaid.mmd'
+  let tmp_svg = '/tmp/vimwiki_mermaid.svg'
+  call writefile(mmd_lines, tmp_mmd)
 
-  " Render to high-DPI SVG
-  let cmd = 'dot -Tsvg -Gdpi=180 ' . shellescape(tmp_dot) . ' -o ' . shellescape(tmp_svg)
+  " Render to SVG using ~/.cargo/bin/mmrs
+  let mmrs_bin = expand('~/.cargo/bin/mmrs')
+  let cmd = shellescape(mmrs_bin) . ' -i ' . shellescape(tmp_mmd) . ' -o ' . shellescape(tmp_svg)
   let output = system(cmd)
 
   if v:shell_error != 0
-    echoerr "Graphviz error: " . output
+    echoerr "Mermaid error: " . output
     call setpos('.', save_pos)
     return
   endif
 
-" Launch Ristretto if not running; otherwise raise its existing window
+  " Launch Ristretto if not running; otherwise raise its existing window
   call system('run-or-raise ristretto "ristretto '. shellescape(tmp_svg) . ' &"')
 
   redraw!
@@ -361,4 +370,4 @@ function! RenderDiagramDot()
 endfunction
 
 " v - for 'visualize'
-autocmd FileType vimwiki,markdown,rst nnoremap <buffer> <Leader>v :call RenderDiagramDot()<CR>
+autocmd FileType vimwiki,markdown,rst nnoremap <buffer> <Leader>v :call RenderDiagramMermaid()<CR>

@@ -21,7 +21,7 @@ Install all of these using your OS's package manager
 * ripgrep
 * ptpython (pipx install ptpython)
 * xkb-switch
-* graphviz
+* mermaid-rs-cli
 
 ## Setting up the environment
 ```bash

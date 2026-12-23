@@ -129,7 +129,7 @@ nnoremap <leader>F :call SearchText(expand('%:p:h'))<CR>
 nnoremap <leader>f :call SearchText(getcwd())<CR>
 
 " fzf horizontal preview window for side-by-side diffs
-nnoremap <leader>d :call fzf#vim#gitfiles(
+nnoremap <leader>d <Cmd>call fzf#vim#gitfiles(
     \'?',
     \fzf#vim#with_preview({"placeholder": ""}, 'up,70%', 'ctrl-/'),
     \v:true)<CR>
